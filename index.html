@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Expense &amp; Budget Visualizer</title>
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+
+  <!-- ===== HEADER ===== -->
+  <header role="banner" class="site-header">
+    <div class="site-header__inner">
+      <h1 class="site-header__title">Expense &amp; Budget Visualizer</h1>
+    </div>
+  </header>
+
+  <!-- ===== MAIN CONTENT ===== -->
+  <main role="main" id="main-content" class="main-content">
+
+    <!-- ===== DASHBOARD SECTION ===== -->
+    <section aria-labelledby="dashboard-heading" class="section dashboard-section">
+      <h2 id="dashboard-heading" class="section__heading">Dashboard</h2>
+
+      <!-- Summary Cards -->
+      <div class="summary-cards" role="region" aria-label="Spending summary">
+        <div class="summary-card" id="total-spending-card">
+          <span class="summary-card__label">Total Spending</span>
+          <span class="summary-card__value" id="total-spending-value" aria-live="polite">$0.00</span>
+        </div>
+        <!-- Per-category remaining budget cards rendered dynamically by JS -->
+        <div class="summary-cards__categories" id="category-summary-cards" aria-live="polite" aria-label="Per-category budget summary">
+          <!-- JS will populate this -->
+        </div>
+      </div>
+
+      <!-- Charts -->
+      <div class="charts-container" role="region" aria-label="Spending charts">
+        <div class="chart-wrapper">
+          <h3 class="chart-wrapper__title" id="pie-chart-heading">Spending by Category</h3>
+          <canvas
+            id="pie-chart"
+            aria-labelledby="pie-chart-heading"
+            role="img"
+            aria-label="Pie chart showing spending proportion per category"
+            width="400"
+            height="400"
+          ></canvas>
+          <p class="chart-empty-state" id="pie-chart-empty" aria-live="polite" hidden>
+            No expenses recorded for this period.
+          </p>
+        </div>
+
+        <div class="chart-wrapper">
+          <h3 class="chart-wrapper__title" id="bar-chart-heading">Spending vs. Budget</h3>
+          <canvas
+            id="bar-chart"
+            aria-labelledby="bar-chart-heading"
+            role="img"
+            aria-label="Bar chart comparing actual spending against budget per category"
+            width="500"
+            height="400"
+          ></canvas>
+          <p class="chart-empty-state" id="bar-chart-empty" aria-live="polite" hidden>
+            No expenses recorded for this period.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== FILTER CONTROLS ===== -->
+    <section aria-labelledby="filter-heading" class="section filter-section">
+      <h2 id="filter-heading" class="section__heading">Filter Expenses</h2>
+
+      <div class="filter-controls" role="group" aria-label="Expense filters">
+        <div class="filter-controls__field">
+          <label for="filter-month" class="form-label">Month</label>
+          <select id="filter-month" name="filter-month" aria-label="Filter by month" class="form-select">
+            <option value="1">January</option>
+            <option value="2">February</option>
+            <option value="3">March</option>
+            <option value="4">April</option>
+            <option value="5">May</option>
+            <option value="6">June</option>
+            <option value="7">July</option>
+            <option value="8">August</option>
+            <option value="9">September</option>
+            <option value="10">October</option>
+            <option value="11">November</option>
+            <option value="12">December</option>
+          </select>
+        </div>
+
+        <div class="filter-controls__field">
+          <label for="filter-year" class="form-label">Year</label>
+          <input
+            type="number"
+            id="filter-year"
+            name="filter-year"
+            aria-label="Filter by year"
+            class="form-input"
+            min="2000"
+            max="2100"
+            placeholder="e.g. 2024"
+          />
+        </div>
+
+        <div class="filter-controls__field">
+          <label for="filter-category" class="form-label">Category</label>
+          <select id="filter-category" name="filter-category" aria-label="Filter by category" class="form-select">
+            <option value="">All Categories</option>
+            <!-- JS will populate category options from CATEGORIES constant -->
+          </select>
+        </div>
+
+        <div class="filter-controls__actions">
+          <button
+            type="button"
+            id="clear-filters-btn"
+            class="btn btn--secondary"
+            aria-label="Clear all filters and show current month"
+          >
+            Clear Filters
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== EXPENSE FORM SECTION ===== -->
+    <section aria-labelledby="expense-form-heading" class="section expense-form-section">
+      <h2 id="expense-form-heading" class="section__heading">Add Expense</h2>
+
+      <form
+        id="expense-form"
+        class="form"
+        novalidate
+        aria-label="Add or edit an expense"
+      >
+        <!-- Hidden field for edit mode -->
+        <input type="hidden" id="expense-edit-id" name="expense-edit-id" value="" />
+
+        <div class="form__field">
+          <label for="expense-amount" class="form-label">
+            Amount <span class="form-label__required" aria-hidden="true">*</span>
+          </label>
+          <input
+            type="number"
+            id="expense-amount"
+            name="expense-amount"
+            class="form-input"
+            aria-label="Expense amount"
+            aria-describedby="amount-error"
+            aria-required="true"
+            min="0.01"
+            step="0.01"
+            placeholder="0.00"
+          />
+          <span
+            id="amount-error"
+            class="form-error"
+            role="alert"
+            aria-live="assertive"
+          ></span>
+        </div>
+
+        <div class="form__field">
+          <label for="expense-category" class="form-label">
+            Category <span class="form-label__required" aria-hidden="true">*</span>
+          </label>
+          <select
+            id="expense-category"
+            name="expense-category"
+            class="form-select"
+            aria-label="Expense category"
+            aria-describedby="expense-category-error"
+            aria-required="true"
+          >
+            <option value="">Select a category</option>
+            <!-- JS will populate from CATEGORIES constant -->
+          </select>
+          <span
+            id="expense-category-error"
+            class="form-error"
+            role="alert"
+            aria-live="assertive"
+          ></span>
+        </div>
+
+        <div class="form__field">
+          <label for="expense-description" class="form-label">Description</label>
+          <input
+            type="text"
+            id="expense-description"
+            name="expense-description"
+            class="form-input"
+            aria-label="Expense description (optional)"
+            placeholder="Optional description"
+            maxlength="200"
+          />
+        </div>
+
+        <div class="form__field">
+          <label for="expense-date" class="form-label">
+            Date <span class="form-label__required" aria-hidden="true">*</span>
+          </label>
+          <input
+            type="date"
+            id="expense-date"
+            name="expense-date"
+            class="form-input"
+            aria-label="Expense date"
+            aria-describedby="expense-date-error"
+            aria-required="true"
+          />
+          <span
+            id="expense-date-error"
+            class="form-error"
+            role="alert"
+            aria-live="assertive"
+          ></span>
+        </div>
+
+        <div class="form__actions">
+          <button
+            type="submit"
+            id="expense-submit-btn"
+            class="btn btn--primary"
+            aria-label="Save expense"
+          >
+            Add Expense
+          </button>
+          <button
+            type="button"
+            id="expense-cancel-btn"
+            class="btn btn--secondary"
+            aria-label="Cancel editing expense"
+            hidden
+          >
+            Cancel
+          </button>
+        </div>
+      </form>
+    </section>
+
+    <!-- ===== EXPENSE LIST SECTION ===== -->
+    <section aria-labelledby="expense-list-heading" class="section expense-list-section">
+      <h2 id="expense-list-heading" class="section__heading">Expense History</h2>
+
+      <div
+        id="expense-list-container"
+        role="region"
+        aria-label="Expense history list"
+        aria-live="polite"
+      >
+        <!-- JS will render the expense list here -->
+        <p class="empty-state" id="expense-list-empty">
+          No expenses found. Add your first expense above.
+        </p>
+
+        <table
+          id="expense-table"
+          class="expense-table"
+          aria-label="List of expenses"
+          hidden
+        >
+          <thead>
+            <tr>
+              <th scope="col">Date</th>
+              <th scope="col">Category</th>
+              <th scope="col">Description</th>
+              <th scope="col">Amount</th>
+              <th scope="col">Actions</th>
+            </tr>
+          </thead>
+          <tbody id="expense-table-body">
+            <!-- JS will populate rows here -->
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ===== BUDGET FORM SECTION ===== -->
+    <section aria-labelledby="budget-form-heading" class="section budget-form-section">
+      <h2 id="budget-form-heading" class="section__heading">Set Monthly Budget</h2>
+
+      <form
+        id="budget-form"
+        class="form"
+        novalidate
+        aria-label="Set a monthly budget for a category"
+      >
+        <div class="form__field">
+          <label for="budget-category" class="form-label">
+            Category <span class="form-label__required" aria-hidden="true">*</span>
+          </label>
+          <select
+            id="budget-category"
+            name="budget-category"
+            class="form-select"
+            aria-label="Budget category"
+            aria-describedby="budget-category-error"
+            aria-required="true"
+          >
+            <option value="">Select a category</option>
+            <!-- JS will populate from CATEGORIES constant -->
+          </select>
+          <span
+            id="budget-category-error"
+            class="form-error"
+            role="alert"
+            aria-live="assertive"
+          ></span>
+        </div>
+
+        <div class="form__field">
+          <label for="budget-amount" class="form-label">
+            Monthly Budget Amount <span class="form-label__required" aria-hidden="true">*</span>
+          </label>
+          <input
+            type="number"
+            id="budget-amount"
+            name="budget-amount"
+            class="form-input"
+            aria-label="Monthly budget amount"
+            aria-describedby="budget-amount-error"
+            aria-required="true"
+            min="0.01"
+            step="0.01"
+            placeholder="0.00"
+          />
+          <span
+            id="budget-amount-error"
+            class="form-error"
+            role="alert"
+            aria-live="assertive"
+          ></span>
+        </div>
+
+        <div class="form__actions">
+          <button
+            type="submit"
+            id="budget-submit-btn"
+            class="btn btn--primary"
+            aria-label="Save budget"
+          >
+            Set Budget
+          </button>
+        </div>
+      </form>
+    </section>
+
+  </main>
+
+  <!-- ===== TOAST NOTIFICATION ===== -->
+  <div
+    id="toast"
+    class="toast"
+    role="status"
+    aria-live="polite"
+    aria-atomic="true"
+    hidden
+  ></div>
+
+  <!-- Application logic (no frameworks, no external deps) -->
+  <script src="js/app.js"></script>
+</body>
+</html>
